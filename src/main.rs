@@ -1,5 +1,7 @@
 use clap::{App, Arg};
 use regex::Regex;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
 
 fn main() {
     let args = App::new("grep-lite")
@@ -11,20 +13,27 @@ fn main() {
                 .takes_value(true)
                 .required(true),
         )
+        .arg(
+            Arg::with_name("file")
+                .help("path of the file to search from")
+                .takes_value(true)
+                .required(true),
+        )
         .get_matches();
 
     let pattern = args.value_of("pattern").unwrap();
     let re = Regex::new(pattern).unwrap();
 
-    let quote = "\
-Every face, every shop, bedroom window, public-house, and
-dark suare is a picture feverishly turned--in search of what?
-It is the same with books.
-What do we seek through millions of pages?";
+    let filepath = args.value_of("file").unwrap();
+    let fd = File::open(filepath).unwrap();
 
-    for (index, line) in quote.lines().enumerate() {
-        match re.find(line) {
-            Some(_) => println!("{} {}", index + 1, line),
+    let file_reader = BufReader::new(fd);
+
+    for (index, line) in file_reader.lines().enumerate() {
+        let ln = line.unwrap();
+
+        match re.find(&ln) {
+            Some(_) => println!("{} {}", index + 1, &ln),
             None => (),
         };
     }
